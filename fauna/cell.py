@@ -1,16 +1,10 @@
 from __future__ import annotations
 
-import pygame
-from typing import List, Optional, TYPE_CHECKING
+import logging
+import random
+from typing import TYPE_CHECKING, List, Optional
 
 from .nts import NTs
-from .config import *
-
-import random
-import numpy as np
-from .config import CellConfig
-import logging
-from .drawer import draw_cell as drawer_draw_cell
 from .simulation import cell_actions, cell_factory
 
 if TYPE_CHECKING:
@@ -50,13 +44,7 @@ class Cell():
         return cell_factory.create_cell_from_dna(cls, gene_DNA, x, y, NTs, world, ribosome, channel)
     
     def transcript(self):
-        '''基因转录
-
-        !d = a;  ?d = w ;  !?d = ?!d = s
-        !+ = -;  ?+ = , ;  !?+ = ?!+ = .
-        ![ = ];  ?[ = > ;  !?[ = ?![ = <
-        !!/?? ： pause
-        '''
+        """将 DNA 转录为当前 RNA 指令序列。"""
         cell_factory.transcribe_cell(self)
     
     def move(self,direction: str) -> bool:
@@ -101,23 +89,7 @@ class Cell():
         cell_actions.move_ribosome(self, position)
     
     def do_RNA(self) -> None:
-        '''执行RNA指令
-        Args:
-            None
-        Returns:
-            None
-            对应RNA指令集执行相应操作
-            d/a/w/s : 移动
-            + : 增加所在单元格的数字
-            - : 减少所在单元格的数字
-            , : 自我复制
-            . : 自杀
-            [int : 如果所在单元格数字为0，跳转到int
-            ]int : 如果所在单元格数字不为0，跳转到int
-            > : 增加所在channel的值
-            < : 减少所在channel的值
-            p : 停止一刻
-        '''
+        """执行当前 RNA 指令；`.` 的语义是击杀正前方细胞。"""
         from .simulation.rna_executor import execute_rna
 
         execute_rna(self)
@@ -138,15 +110,3 @@ class Cell():
     def act(self) -> None:
         '''细胞行为'''
         cell_actions.act(self)
-        
-
-    def draw_cell(self, screen: pygame.surface.Surface) -> None:
-        '''绘制细胞'''
-        drawer_draw_cell(self.x, self.y, screen)
-        
-if __name__ == '__main__':
-    # When run directly, print sync message and run main.
-    # Avoid importing `main` at module import time to prevent circular imports
-    print('Cell Synchronized')
-    from main import main as _main
-    _main()

@@ -1,7 +1,6 @@
 # world.py
 '''管理游戏世界'''
 
-import pygame
 from typing import List
 import logging
 import random
@@ -11,11 +10,9 @@ from .nts import NTs
 from .cell import Cell
 import numpy as np
 from .world_persistence import read_world_state as load_world_state, save_world_state
-from .rendering import draw_tick as render_tick, render_world
 from .simulation.world_runner import (
     autosave_if_needed,
     cells_act as run_cells_act,
-    check_dead as world_check_dead,
     reserve_position as reserve_world_position,
     should_stop,
     update_cells_map as refresh_cells_map,
@@ -33,7 +30,8 @@ class World:
         self.height = height
         self.allow_empty_world = start_empty
         self.paused = True
-        self.max_history_frames = max(2, int(max_history_frames))
+        requested_history_frames = int(max_history_frames)
+        self.max_history_frames = 0 if requested_history_frames <= 0 else max(2, requested_history_frames)
          
         self.cells : List[Cell] = []
         self.cells_map = np.zeros((self.width + 1, self.height + 1), dtype=bool)
@@ -51,7 +49,8 @@ class World:
         self._history: list[dict] = []
         self._history_index = -1
         self.update_cells_map()
-        self._record_snapshot('init')
+        if self.max_history_frames > 0:
+            self._record_snapshot('init')
         
     def collect_RNAs(self):
         """收集并统计所有不同的RNA序列"""
@@ -90,19 +89,11 @@ class World:
         """让所有细胞执行动作"""
         run_cells_act(self)
         
-    def check_dead(self, cell) -> None:
-        '''检查细胞是否死亡'''
-        world_check_dead(self, cell)
-            
     def update_cells_map(self) -> None:
         """更新细胞位置映射"""
         refresh_cells_map(self)
                 
         
-    def draw_tick(self) -> None:
-        """绘制当前帧数"""
-        render_tick(self)
-
     def _build_snapshot(self) -> dict:
         cells_snapshot = []
         for cell in self.cells:
@@ -154,6 +145,8 @@ class World:
         self.update_cells_map()
 
     def _record_snapshot(self, reason: str) -> None:
+        if self.max_history_frames <= 0:
+            return
         if self._history_index < len(self._history) - 1:
             self._history = self._history[: self._history_index + 1]
         self._history.append(self._build_snapshot())
@@ -183,7 +176,7 @@ class World:
             message = f'Restored next frame at tick={self.ticks}.'
             self.logger.info(message)
             return True, message
-        alive = self._simulate_one_tick()
+        alive = self.step()
         if not alive:
             message = 'Cannot step forward: world is stopped.'
             self.logger.warning(message)
@@ -334,15 +327,10 @@ class World:
         log_periodic_summary(self)
         autosave_if_needed(self)
         return not should_stop(self)
-            
-    def update(self, screen: pygame.surface.Surface, simulate: bool = True, draw_tick_on_map: bool = True) -> bool:
-        """更新一帧世界"""
-        self.screen = screen
-        if simulate:
-            if self._simulate_one_tick() is False:
-                return False
+
+    def step(self, record_history: bool = False) -> bool:
+        """推进一个纯模拟 tick，不执行任何渲染。"""
+        alive = self._simulate_one_tick()
+        if alive and record_history:
             self._record_snapshot('tick')
-        render_world(self.screen, self)
-        if draw_tick_on_map:
-            self.draw_tick()
-        return True
+        return alive

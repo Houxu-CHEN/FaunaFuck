@@ -1,126 +1,60 @@
 # FaunaFuck
 
-## 中文说明
+FaunaFuck 是一个受 Brainfuck 启发的细胞生态模拟器，目标是在可复现、可干预的环境中观察多细胞结构自然涌现。本文是项目唯一的规则说明。
 
-FaunaFuck 是一个受 Brainfuck 启发的细胞自动机模拟器。项目把 DNA 到 RNA 的转录规则映射成细胞行为，让你在一个可交互生态箱里观察生成、复制、死亡、状态变化和运行日志。
+## 当前规则
 
-### 核心特点
+- 世界为 `20 × 20` 网格，包含 `256` 个 `uint8` 神经递质通道。
+- 默认随机种子为 `42`，每个细胞每 tick 最多执行 `1000` 条 RNA 指令。
+- 图形界面启动后默认暂停；可投放细胞、单步、回退、存档和读档。
+- 细胞包含位置、DNA、RNA、核糖体位置、通道、方向、年龄和生死状态。
+- 移动不能越过地图边界；死亡邻域按地图环绕后的上、下、左、右四格计算。
+- 四邻格中至少有 `2` 个细胞时死亡；新生细胞在出生当 tick 不行动。
+- `,` 触发繁殖，默认失败率为 `0%`。通过失败率判定后，父细胞先击杀环绕后的正前方活细胞，再优先在正前方出生；预占失败时才检查其他正交方向。
+- DNA 突变时父细胞与子代同步使用新 DNA，父细胞重新转录；子代继承父细胞的通道和方向。
+- `+`/`-` 修改当前位置当前通道的值，范围固定为 `0..255`。
 
-- 从空生态箱启动，按命令动态投放细胞。
-- 提供 GUI 控制面板，支持运行、暂停、单步、回退、存档和读档。
-- 支持 DNA 规则查看、历史命令复用和日志摘要导出。
-- 提供无头回归能力，便于固定随机种子下做行为验证。
+### DNA → RNA
 
-### 快速开始
+只使用 `! ? > <` 四种碱基。转录器读取 `<>` 与 `><` 之间的内容，每两个碱基映射为一条 RNA 指令：
 
-1. 准备 Python 环境，并安装依赖：
-
-```bash
-pip install pygame numpy pytest
+```text
+!! → +    !? → ,    !> → d    !< → a
+?! → .    ?? → -    ?> → w    ?< → s
+>! → [    >? → }    >> → >    >< → e
+<! → ]    <? → {    << → <    <> → b
 ```
 
-如果你已经有合适环境，也可以直接使用仓库中的 `requirements.txt`。
+当前转录流程把 `<>` / `><` 用作起止标记，因此不会把它们输出为 `b` / `e`。
 
-2. 启动图形界面：
+RNA 指令：
+
+- `w/a/s/d`：上/左/下/右移动。
+- `+/-`：增加/减少当前通道值。
+- `,`：繁殖；`.`：击杀环绕后的正前方细胞。
+- `[` / `]`：按当前通道值进行条件跳转。
+- `>` / `<`：切换通道。
+- `{` / `}`：结束本细胞本 tick 的执行。
+
+每个活动 tick 依次执行：年龄推进 → 死亡检查 → RNA 执行 → 再次死亡检查 → 批量提交出生和死亡 → tick 加一。新生细胞在下一个 tick 才行动。
+
+## 模拟与渲染边界
+
+- 模拟层拥有世界状态和规则推进，不依赖 `pygame`，可独立运行测试与无头模拟。
+- 渲染层只读取传入的细胞状态和世界尺寸并绘图，不修改世界状态。
+- 界面层只把输入转换为模拟命令；暂停或降低绘制频率不应改变模拟结果。
+
+## 运行与测试（Python 3.10+）
 
 ```bash
+python3 -m pip install -r requirements.txt
 PYTHONPATH=. python3 -m fauna.cli
-```
-
-或者：
-
-```bash
-./cli
-```
-
-3. 运行测试：
-
-```bash
 PYTHONPATH=. pytest -q
+PYTHONPATH=. python3 -m fauna.regression_targets
 ```
 
-无显示环境下可使用：
+无显示环境：
 
 ```bash
 SDL_VIDEODRIVER=dummy PYTHONPATH=. pytest -q
 ```
-
-### 常用命令
-
-- `help`
-- `spawn`
-- `set CellConfig.reproduction_fail_rate=0.25`
-- `pause` / `resume` / `toggle`
-- `step` / `back`
-- `save saves/manual.txt`
-- `load saves/manual.txt`
-- `dna`
-- `log5`
-
-### 仓库结构
-
-- `fauna/`：核心运行代码
-- `tests/`：回归与交互测试
-- `tools/`：日志分析和辅助脚本
-- `docs/`：PRD、架构、实现计划和规则说明
-- `STRUCTURE.md`：更完整的仓库结构概览
-
-### 项目状态
-
-FaunaFuck 当前已经具备完整的可玩闭环和基础测试能力，但仍然是一个带明显实验气质的模拟器项目。它适合继续向系统规则设计、可视化调试和可重复实验方向演进。
-
----
-
-## English
-
-FaunaFuck is a Brainfuck-inspired cellular automata simulator. It maps DNA-to-RNA transcription rules into cell behavior and lets you explore spawning, replication, death, state transitions, and runtime logs inside an interactive sandbox.
-
-### Highlights
-
-- Starts from an empty world and lets you inject cells at runtime.
-- Includes a GUI control panel for run, pause, step, rewind, save, and load.
-- Supports DNA rule inspection, command history reuse, and recent-log summaries.
-- Provides headless regression capability for deterministic behavior checks.
-
-### Quick start
-
-Install the core dependencies:
-
-```bash
-pip install pygame numpy pytest
-```
-
-Run the application:
-
-```bash
-PYTHONPATH=. python3 -m fauna.cli
-```
-
-or:
-
-```bash
-./cli
-```
-
-Run tests:
-
-```bash
-PYTHONPATH=. pytest -q
-```
-
-For headless environments:
-
-```bash
-SDL_VIDEODRIVER=dummy PYTHONPATH=. pytest -q
-```
-
-### Repository layout
-
-- `fauna/`: core runtime code
-- `tests/`: regression and interaction tests
-- `tools/`: analysis and helper scripts
-- `docs/`: design and implementation documents
-
-### Status
-
-The project already has a working gameplay loop and baseline regression support, but it is still intentionally experimental. It is a good fit for further work on rule systems, visualization, and reproducible simulations.

@@ -8,12 +8,8 @@ from typing import Any
 
 import pygame
 
-<<<<<<< HEAD
 from .config import CellConfig, LogConfig, SaveConfig, UITheme
-=======
-from .config import CellConfig, LogConfig, UITheme
 from .simulation.cell_factory import _pick_initial_gene_dna
->>>>>>> 479e35c90bef12a6893e584f2d27ebdc1dcd879c
 
 
 class ControlPanel:

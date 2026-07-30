@@ -8,6 +8,7 @@ import pygame
 from .config import DispConfig, LogConfig, MapConfig, RandomConfig, SaveConfig, UITheme, set_global_seed
 from .control_panel import ControlPanel
 from .logging_setup import setup_logging
+from .rendering import render_world
 from .world import World
 
 TICK_BAR_HEIGHT = 30
@@ -82,8 +83,14 @@ def run() -> None:
             screen = _create_screen(window_width, window_height)
 
         screen.fill(UITheme.bg_base)
-        if world.update(screen.subsurface(map_rect), simulate=not world.paused, draw_tick_on_map=False) is False:
-            running = False
+        if not world.paused:
+            if world.step(record_history=True) is False:
+                running = False
+        render_world(
+            screen.subsurface(map_rect),
+            world.cells,
+            (world.width, world.height),
+        )
         _draw_tick_bar(screen, world, tick_rect)
 
         panel.render(screen, world, panel_rect)

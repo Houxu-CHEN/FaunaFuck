@@ -1,8 +1,6 @@
 import logging
 from logging.handlers import TimedRotatingFileHandler
-from typing import Optional
 from pathlib import Path
-from datetime import datetime
 
 from .config import LogConfig
 

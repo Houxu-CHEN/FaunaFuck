@@ -4,6 +4,7 @@ __pycache__
 logs/*
 
 .DS_Store
+Notes.md
 
 .conda
 

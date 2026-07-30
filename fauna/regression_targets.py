@@ -4,12 +4,11 @@ from .simulation.headless_runner import run_headless
 
 
 EXPECTED_COUNTS = {
-    100: 409,
-    200: 665,
-    300: 1013,
-    400: 969,
-    500: 950,
-    600: 1020,
+    100: 4,
+    200: 2,
+    300: 2,
+    400: 2,
+    460: 0,
 }
 
 

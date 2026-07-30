@@ -1,9 +1,5 @@
 # config.py
 
-import math
-from dataclasses import dataclass, field
-from pathlib import Path
-
 class MapConfig:
     '''地图大小'''
     
@@ -43,11 +39,7 @@ class UITheme:
 class CellConfig:
     '''细胞配置'''
     debug_mode : bool = False # 是否开启调试模式
-<<<<<<< HEAD
     death_neighbor_threshold : int = 2
-=======
-    die_mode : int = 8
->>>>>>> 479e35c90bef12a6893e584f2d27ebdc1dcd879c
     gene_DNA : str = '<>!?!?><'  # 初始基因序列
     gene_DNA_choices : list[str] = ['<>!?!?><', '<>!?>?!?><']  # 可选初始 DNA 组合
     original_num : int = 10  # 初始细胞数量
@@ -55,7 +47,7 @@ class CellConfig:
     skip_transcript : bool = False  # 跳过转录阶段，直接使用预设RNA序列
     long_gene_encourage : bool = False  # 长基因鼓励因子
     randomize_reproduction_direction : bool = True  # 繁殖时随机选择方向
-    reproduction_fail_rate : float = 0.75  # 复制失败概率（0.0~1.0）
+    reproduction_fail_rate : float = 0.0  # 复制失败概率（0.0~1.0）
     surroundings = 8
     
     ribosome_loop : bool = False  # 核糖体到达末端后循环回起点

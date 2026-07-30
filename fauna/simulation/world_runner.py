@@ -25,19 +25,17 @@ def reserve_position(world, x: int, y: int) -> bool:
 
 
 def add_new_cells(world) -> None:
-    for cell in world.new_cells:
-        world.cells.append(cell)
+    world.cells.extend(world.new_cells)
     world.new_cells.clear()
     world.pending_positions.clear()
 
 
-def check_dead(world, cell) -> None:
-    if cell.dead is True:
-        world.cells.remove(cell)
-
-
 def update_cells_map(world) -> None:
-    world.cells_map = np.zeros((world.width + 1, world.height + 1), dtype=bool)
+    expected_shape = (world.width + 1, world.height + 1)
+    if getattr(world.cells_map, 'shape', None) != expected_shape:
+        world.cells_map = np.zeros(expected_shape, dtype=bool)
+    else:
+        world.cells_map.fill(False)
     for cell in world.cells:
         if cell.dead:
             continue
@@ -49,11 +47,12 @@ def update_cells_map(world) -> None:
 def cells_act(world) -> None:
     begin_frame(world)
     update_cells_map(world)
-    for cell in list(world.cells):
+    current_cells = world.cells
+    for cell in current_cells:
         if not cell.dead:
             cell.age_ticks = int(getattr(cell, 'age_ticks', 0)) + 1
         cell.act()
-        check_dead(world, cell)
+    world.cells = [cell for cell in current_cells if not cell.dead]
     add_new_cells(world)
     update_cells_map(world)
 

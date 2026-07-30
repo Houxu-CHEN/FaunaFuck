@@ -1,7 +1,7 @@
 import random
 
 from typing import List, Tuple
-from .config import CellConfig, MapConfig
+from .config import CellConfig
 import numpy as np
 
 DNA_BASES = ['!', '?', '>', '<']
@@ -31,7 +31,6 @@ def mutate_DNA(gene_DNA: str) -> Tuple[str, bool]:
             if n <= 0 or p <= 0.0:
                 return []
             mask = np.random.rand(n) < p
-            mutated = np.any(mask)
             return np.nonzero(mask)[0].astype(int).tolist()
 
         def _split_by_points(s: str, points: list[int]) -> list[str]:
